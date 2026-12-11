@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Оптимизация под iPhone 16 Pro: полноэкранный режим без системных рамок и случайного зума -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Для Тонечки 💜" />
+  <meta name="theme-color" content="#090612" />
+  <title>Для Тонечки 💜</title>
+
+  <!-- Встроенный PWA-манифест и иконка через Data URI, чтобы приложение ставилось на рабочий стол iPhone как нативное -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='40%25' r='65%25'%3E%3Cstop offset='0%25' stop-color='%232e1065'/%3E%3Cstop offset='100%25' stop-color='%23090612'/%3E%3C/radialGradient%3E%3ClinearGradient id='h' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23c084fc'/%3E%3Cstop offset='50%25' stop-color='%238b5cf6'/%3E%3Cstop offset='100%25' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Cpath d='M256 416s-144-92-144-200c0-52 40-92 88-92 32 0 56 18 56 18s24-18 56-18c48 0 88 40 88 92 0 108-144 200-144 200z' fill='url(%23h)'/%3E%3C/svg%3E" />
+  <link rel="manifest" id="pwa-manifest" />
+
+  <!-- Подключение шрифтов Inter и Playfair Display для утончённой типографики -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* Базовые настройки для плавности 120 Гц и предотвращения отскока экрана на iOS */
+    :root {
+      --bg-deep: #090612;
+      --bg-velvet: #120B24;
+      --violet-main: #8B5CF6;
+      --violet-glow: #C084FC;
+      --magenta-accent: #EC4899;
+      --safe-top: env(safe-area-inset-top, 20px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      color: #F5F3FF;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+
+    .font-serif-luxury {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    /* Фоновый космический градиент */
+    .cosmic-bg {
+      background:
+        radial-gradient(circle at 20% 15%, rgba(139, 92, 246, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(236, 72, 153, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, #120B24 0%, #090612 100%);
+    }
+
+    /* Управление экранами (сценами) */
+    .stage {
+      position: fixed;
+      inset: 0;
+      padding-top: calc(var(--safe-top) + 12px);
+      padding-bottom: calc(var(--safe-bottom) + 16px);
+      padding-left: 20px;
+      padding-right: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.96) translateY(12px);
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 10;
+    }
+
+    .stage.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1) translateY(0);
+    }
+
+    /* Стеклянные карточки (Glassmorphism) */
+    .glass-violet {
+      background: linear-gradient(145deg, rgba(28, 18, 54, 0.78), rgba(14, 9, 28, 0.88));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(192, 132, 252, 0.28);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 0 30px rgba(139, 92, 246, 0.16);
+    }
+
+    /* ЭТАП 1: 3D Конверт */
+    .envelope-wrapper {
+      perspective: 1200px;
+      width: 100%;
+      max-width: 340px;
+      height: 230px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .envelope-body {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(160deg, #1E1338 0%, #100921 100%);
+      border-radius: 22px;
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.8),
+        0 0 40px rgba(139, 92, 246, 0.25);
+      overflow: hidden;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Внутреннее письмо, выезжающее при открытии */
+    .envelope-letter {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 12px;
+      height: 82%;
+      background: linear-gradient(180deg, #2D1B54 0%, #1A0F33 100%);
+      border: 1px solid rgba(236, 72, 153, 0.4);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      transform: translateY(0);
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.35s;
+      z-index: 2;
+    }
+
+    .envelope-wrapper.opened .envelope-letter {
+      transform: translateY(-65px);
+    }
+
+    /* Нижний и боковые карманы конверта */
+    .envelope-pocket {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background:
+        linear-gradient(32deg, #170E2E 49.5%, rgba(192, 132, 252, 0.25) 50%, transparent 50.5%),
+        linear-gradient(328deg, #170E2E 49.5%, rgba(192, 132, 252, 0.25) 50%, transparent 50.5%);
+      border-radius: 22px;
+    }
+
+    /* Верхний клапан конверта */
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 58%;
+      background: linear-gradient(180deg, #2A1952 0%, #1B1036 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transition: transform 0.75s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 4;
+      border-top: 1px solid rgba(216, 180, 254, 0.4);
+    }
+
+    .envelope-wrapper.opened .envelope-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    /* Сургучная печать с сердцем */
+    .wax-seal {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 68px;
+      height: 68px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, #C084FC 0%, #7C3AED 55%, #4C1D95 100%);
+      box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.7),
+        0 0 25px rgba(192, 132, 252, 0.65),
+        inset 0 2px 4px rgba(255, 255, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+      animation: pulseGlow 2.6s infinite ease-in-out;
+    }
+
+    .envelope-wrapper.opened .wax-seal {
+      transform: translate(-50%, -50%) scale(1.4);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% {
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), 0 0 22px rgba(192, 132, 252, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+      }
+      50% {
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 38px rgba(236, 72, 153, 0.8), inset 0 2px 4px rgba(255, 255, 255, 0.55);
+      }
+    }
+
+    /* ЭТАП 3: Колода карточек "101 причина" */
+    .deck-container {
+      position: relative;
+      width: 100%;
+      max-width: 350px;
+      height: 390px;
+      perspective: 1000px;
+    }
+
+    .reason-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 28px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      will-change: transform, opacity;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .reason-card:active {
+      cursor: grabbing;
+    }
+
+    /* ЭТАП 4: Лотерейный скретч-билет */
+    .ticket-card {
+      position: relative;
+      width: 100%;
+      max-width: 350px;
+      border-radius: 28px;
+      overflow: hidden;
+      background: linear-gradient(145deg, #1E123B 0%, #0E081F 100%);
+      border: 1.5px solid rgba(216, 180, 254, 0.45);
+      box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.85),
+        0 0 40px rgba(168, 85, 247, 0.3);
+    }
+
+    .scratch-zone {
+      position: relative;
+      width: 100%;
+      height: 230px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #2B1654 0%, #120926 100%);
+      border: 1px solid rgba(236, 72, 153, 0.35);
+    }
+
+    #scratch-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      touch-action: none;
+      transition: opacity 0.7s ease;
+    }
+
+    /* Светящиеся кнопки */
+    .btn-luxury {
+      background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+      box-shadow: 0 10px 28px rgba(139, 92, 246, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+
+    .btn-luxury:active {
+      transform: scale(0.96);
+    }
+
+    .btn-glass {
+      background: rgba(30, 19, 58, 0.7);
+      border: 1px solid rgba(192, 132, 252, 0.28);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-glass:active {
+      transform: scale(0.95);
+      background: rgba(139, 92, 246, 0.25);
+    }
+  </style>
+</head>
+<body class="cosmic-bg">
+
+  <!-- Фоновый слой мерцающих звёзд и частиц -->
+  <canvas id="ambient-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+  <!-- Слой финального салюта из 101 сердечка -->
+  <canvas id="celebration-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-40"></canvas>
+
+  <!-- =====================================================================
+       ЭТАП 1: ЗАКРЫТЫЙ КОНВЕРТ «ДЛЯ ТОНЕЧКИ»
+  ====================================================================== -->
+  <section id="stage-1" class="stage active">
+    <div class="text-center mb-8 px-4">
+      <span class="inline-block px-3.5 py-1 rounded-full text-xs font-medium tracking-widest uppercase bg-purple-950/70 text-purple-300 border border-purple-500/30 mb-3">
+        Личное послание
+      </span>
+      <h1 class="font-serif-luxury text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-200 via-fuchsia-200 to-pink-200">
+        Для Тонечки
+      </h1>
+      <p class="text-purple-200/70 text-sm mt-2">
+        Маленькое напоминание о том, как сильно ты мне дорога
+      </p>
+    </div>
+
+    <!-- Интерактивный 3D-конверт -->
+    <div id="envelope" class="envelope-wrapper" role="button" aria-label="Открыть конверт">
+      <div class="envelope-body">
+        <div class="envelope-letter">
+          <p class="font-serif-luxury italic text-lg text-purple-100">Тонечка, открой своё сердце...</p>
+          <span class="text-xs text-pink-300/80 mt-1">Внутри кое-что особенное 💜</span>
+        </div>
+        <div class="envelope-pocket"></div>
+        <div class="envelope-flap"></div>
+      </div>
+
+      <!-- Сургучная печать -->
+      <div class="wax-seal">
+        <svg class="w-8 h-8 text-white drop-shadow" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+    </div>
+
+    <p id="envelope-hint" class="mt-8 text-xs tracking-wider uppercase text-purple-300/75 animate-pulse">
+      Нажми на печать, чтобы открыть ✨
+    </p>
+  </section>
+
+  <!-- =====================================================================
+       ЭТАП 2: МАГИЧЕСКОЕ ПОЯВЛЕНИЕ СЕРДЦА ИЗ ЧАСТИЦ
+  ====================================================================== -->
+  <section id="stage-2" class="stage justify-between">
+    <div class="text-center mt-4 z-10">
+      <p class="text-xs uppercase tracking-widest text-purple-300/70">Специально для тебя</p>
+      <h2 class="font-serif-luxury text-2xl sm:text-3xl font-bold text-purple-100 mt-1">
+        Тонечка, это твоё сердце
+      </h2>
+    </div>
+
+    <!-- Интерактивный Canvas для сборки сердца из частиц -->
+    <div class="relative w-full flex-1 flex items-center justify-center my-2">
+      <canvas id="heart-canvas" class="w-full h-full max-w-md max-h-[420px]"></canvas>
+      <p class="absolute bottom-2 text-[11px] text-purple-300/60 pointer-events-none">
+        Коснись сердечка или проведи пальцем ✨
+      </p>
+    </div>
+
+    <div class="w-full max-w-sm flex flex-col items-center gap-3 mb-2 z-10">
+      <button id="to-reasons-btn" class="btn-luxury w-full py-4 px-6 rounded-2xl font-semibold text-white text-base tracking-wide flex items-center justify-center gap-2">
+        <span>Узнать 101 причину</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       ЭТАП 3: КОЛОДА «101 ПРИЧИНА, ПОЧЕМУ Я ТЕБЯ ЛЮБЛЮ»
+  ====================================================================== -->
+  <section id="stage-3" class="stage justify-between">
+    <!-- Верхняя панель прогресса -->
+    <div class="w-full max-w-sm pt-1">
+      <div class="flex items-center justify-between text-xs text-purple-200/80 mb-2">
+        <span class="font-medium tracking-wide">Почему я люблю тебя</span>
+        <span id="reason-counter" class="font-semibold text-purple-300">Причина 1 из 101</span>
+      </div>
+      <div class="w-full h-1.5 bg-purple-950/90 rounded-full overflow-hidden border border-purple-500/20">
+        <div id="reason-progress" class="h-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 transition-all duration-300" style="width: 1%;"></div>
+      </div>
+    </div>
+
+    <!-- Стопка свайпаемых карточек -->
+    <div id="deck-container" class="deck-container my-auto"></div>
+
+    <!-- Нижние кнопки управления -->
+    <div class="w-full max-w-sm flex flex-col gap-3">
+      <div class="grid grid-cols-3 gap-2.5">
+        <button id="prev-card-btn" class="btn-glass py-3.5 px-3 rounded-2xl text-xs font-medium text-purple-200 flex items-center justify-center gap-1">
+          <span>← Назад</span>
+        </button>
+        <button id="random-card-btn" class="btn-glass py-3.5 px-3 rounded-2xl text-xs font-medium text-pink-200 flex items-center justify-center gap-1">
+          <span>Случайная 🎲</span>
+        </button>
+        <button id="next-card-btn" class="btn-luxury py-3.5 px-3 rounded-2xl text-xs font-semibold text-white flex items-center justify-center gap-1">
+          <span>Дальше →</span>
+        </button>
+      </div>
+
+      <!-- Быстрый переход к финальному скретч-билету -->
+      <button id="to-ticket-btn" class="w-full py-2.5 text-xs text-purple-300/80 hover:text-purple-100 transition-colors flex items-center justify-center gap-1.5">
+        <span>Перейти к секретному билетику</span>
+        <span>✨</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       ЭТАП 4: ФИНАЛЬНЫЙ ЛОТЕРЕЙНЫЙ СКРЕТЧ-БИЛЕТ И 101 СЕРДЕЧКО
+  ====================================================================== -->
+  <section id="stage-4" class="stage justify-between">
+    <div class="text-center mt-2">
+      <span class="inline-block px-3 py-1 rounded-full text-[11px] uppercase tracking-widest bg-fuchsia-950/70 text-pink-300 border border-pink-500/30">
+        VIP Приглашение & Сюрприз
+      </span>
+      <h2 class="font-serif-luxury text-2xl sm:text-3xl font-bold text-purple-100 mt-2">
+        Секретный билет для Тонечки
+      </h2>
+    </div>
+
+    <!-- Карточка лотерейного билета -->
+    <div class="ticket-card p-5 my-auto">
+      <div class="flex items-center justify-between text-[11px] uppercase tracking-widest text-purple-300/70 mb-3 pb-2.5 border-b border-dashed border-purple-400/25">
+        <span>№ 000101 • INFINITE LOVE</span>
+        <span>ТОНЯ 💜</span>
+      </div>
+
+      <!-- Зона стирания (Scratch-off) -->
+      <div class="scratch-zone flex items-center justify-center p-5 text-center">
+        <!-- Скрытое послание под защитным слоем -->
+        <div id="secret-reveal" class="flex flex-col items-center justify-center z-10">
+          <div class="text-3xl mb-2">💜✨💜</div>
+          <p class="font-serif-luxury text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-200 via-pink-200 to-amber-200 leading-snug">
+            Я тебя безумно люблю, Тонечка!
+          </p>
+          <p class="text-xs text-purple-200/80 mt-2">
+            Ты моё самое главное счастье каждый день
+          </p>
+        </div>
+
+        <!-- Защитный скретч-слой на Canvas -->
+        <canvas id="scratch-canvas"></canvas>
+      </div>
+
+      <div class="mt-3 pt-2.5 border-t border-dashed border-purple-400/25 flex items-center justify-between text-xs text-purple-300/75">
+        <span id="scratch-status">Сотри защитный слой пальцем ✨</span>
+        <span class="font-semibold text-pink-300">101 ❤️</span>
+      </div>
+    </div>
+
+    <!-- Кнопки после открытия билета / навигация -->
+    <div class="w-full max-w-sm flex flex-col gap-2.5 mb-1">
+      <button id="more-hearts-btn" class="hidden btn-luxury w-full py-3.5 px-5 rounded-2xl font-semibold text-white text-sm tracking-wide">
+        Запустить ещё 101 сердечко 💜
+      </button>
+      <div class="flex gap-2">
+        <button id="back-to-reasons-btn" class="btn-glass flex-1 py-3 px-4 rounded-2xl text-xs font-medium text-purple-200">
+          ← К 101 причине
+        </button>
+        <button id="restart-all-btn" class="btn-glass flex-1 py-3 px-4 rounded-2xl text-xs font-medium text-purple-200">
+          Открыть сначала ↻
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. МАССИВ «101 ПРИЧИНА, ПОЧЕМУ Я ЛЮБЛЮ ТОНЕЧКУ»
+     * Ты можешь легко отредактировать любую фразу здесь — просто поменяй текст
+     * в кавычках. Главное, чтобы их оставалось 101 (или любое нужное количество).
+     * =========================================================================
+     */
+    const REASONS = [
+      "За твою невероятную улыбку, от которой у меня сразу становится теплее на душе.",
+      "За то, как красиво блестят твои глаза, когда ты искренне чему-то радуешься.",
+      "За твой смех — самый любимый звук на свете, который хочется слышать снова и снова.",
+      "За то, что рядом с тобой даже самый обычный день превращается в особенный.",
+      "За твою нежность, с которой ты умеешь поддержать в нужную минуту.",
+      "За то, как уютно просто молчать с тобой рядом и держать тебя за руку.",
+      "За твой неповторимый стиль и то, как тебе идут тёмные и фиолетовые оттенки.",
+      "За твою искренность — с тобой не нужно притворяться, можно быть настоящим.",
+      "За то, как мило ты хмуришься, когда о чём-то сосредоточенно думаешь.",
+      "За твои объятия, в которых мгновенно исчезает любая усталость.",
+      "За то, что ты вдохновляешь меня становиться лучше каждый день.",
+      "За твоё чувство юмора и наши локальные шутки, понятные только нам двоим.",
+      "За то, как ты умеешь замечать маленькие детали вокруг, мимо которых проходят другие.",
+      "За твою доброту и большое, чуткое сердце, Тонечка.",
+      "За то, как ты звучишь, когда рассказываешь о том, что тебе по-настоящему интересно.",
+      "За твои голосовые и сообщения, которые поднимают настроение за секунду.",
+      "За то, что ты умеешь согреть одним только взглядом.",
+      "За твою лёгкость и умение находить радость в простых мелочах.",
+      "За то, как красиво ты выглядишь и при полном параде, и в уютной домашней одежде.",
+      "За твоё терпение и мудрость, которые я бесконечно ценю.",
+      "За то, что с тобой хочется строить планы и мечтать о будущем.",
+      "За твои прикосновения, от которых каждый раз пробегают мурашки.",
+      "За то, как ты заботишься о близких и умеешь дарить тепло.",
+      "За твою загадочность, которую хочется разгадывать всю жизнь.",
+      "За то, что ты умеешь слушать и действительно слышать.",
+      "За то, как сладко ты сопишь или потягиваешься по утрам.",
+      "За твою внутреннюю силу, даже когда тебе кажется, что ты устала.",
+      "За то, что рядом с тобой время летит незаметно.",
+      "За твой голос — мягкий, родной и самый успокаивающий.",
+      "За то, как ты радуешься сюрпризам, словно маленькая девочка.",
+      "За твои мечты и то, с каким огнём ты о них говоришь.",
+      "За то, что ты принимаешь меня со всеми моими особенностями.",
+      "За наши прогулки, разговоры обо всём на свете и общие воспоминания.",
+      "За то, как ты умеешь превратить обычную встречу в праздник.",
+      "За твою грацию и женственность в каждом движении.",
+      "За то, что ты всегда чувствуешь моё настроение даже без слов.",
+      "За твою честность и открытость.",
+      "За то, как мило ты обижаешься и как быстро снова начинаешь улыбаться.",
+      "За твои губы и каждый наш поцелуй.",
+      "За то, что ты — мой главный источник спокойствия в этом шумном мире.",
+      "За твою творческую душу и тонкий вкус.",
+      "За то, как ты умеешь создавать уют вокруг себя.",
+      "За твои глаза, в которых можно утонуть с первого взгляда.",
+      "За то, что ты веришь в меня, даже когда я сам в чём-то сомневаюсь.",
+      "За то, как здорово с тобой смеяться до слёз.",
+      "За твою непосредственность и живость.",
+      "За то, что ты никогда не бываешь скучной.",
+      "За твои маленькие привычки, которые я знаю и обожаю.",
+      "За то, как ты пахнешь — этот аромат всегда напоминает мне о тебе.",
+      "За то, что ты умеешь радоваться моим победам так же сильно, как своим.",
+      "За нашу особую связь, которую невозможно объяснить словами.",
+      "За то, как красиво ты смотришься в лучах вечернего света.",
+      "За твоё умение находить выход даже из непростых ситуаций.",
+      "За то, что ты делаешь меня по-настоящему счастливым человеком.",
+      "За твои тёплые ладони.",
+      "За то, как ты умеешь удивлять своими мыслями и взглядом на мир.",
+      "За то, что даже на расстоянии я постоянно чувствую твоё тепло.",
+      "За твою мягкость, за которой скрывается удивительный характер.",
+      "За то, что ты умеешь прощать и не держать зла.",
+      "За наши поздние переписки, когда совсем не хочется ложиться спать.",
+      "За то, как ты выглядишь, когда задумываешься о чём-то своём.",
+      "За твою искреннюю реакцию на фильмы, музыку и истории.",
+      "За то, что рядом с тобой хочется сворачивать горы.",
+      "За твою неповторимость — второй такой Тонечки просто не существует.",
+      "За то, как ты умеешь поддержать нужным словом в самую трудную минуту.",
+      "За твои шутки, от которых невозможно сдержать улыбку.",
+      "За то, что каждая минута с тобой имеет огромную ценность.",
+      "За твою нежную кожу и тепло твоих рук.",
+      "За то, как ты умеешь любить — глубоко, искренне и по-настоящему.",
+      "За твоё любопытство и интерес к жизни.",
+      "За то, что ты всегда остаёшься собой, не подстраиваясь под чужие ожидания.",
+      "За наши общие планы, которые мы обязательно воплотим в жизнь.",
+      "За то, как ты умеешь поднять настроение одним мемом или коротким «как ты?».",
+      "За твою очаровательную стеснительность в некоторые моменты.",
+      "За то, что с тобой легко дышать и ничего не страшно.",
+      "За твои волосы, к которым так приятно прикасаться.",
+      "За то, как ты умеешь превращать серые будни в яркие воспоминания.",
+      "За твоё доверие ко мне — я им очень дорожу.",
+      "За то, как красиво звучит твоё имя — Тоня, Тонечка.",
+      "За твою чуткость к настроению других людей.",
+      "За то, что ты умеешь радоваться сегодняшнему дню.",
+      "За наши встречи, которых я всегда жду с нетерпением.",
+      "За твою харизму и притягательность.",
+      "За то, что ты знаешь, как сделать мне приятно.",
+      "За твою смелость быть открытой и настоящей.",
+      "За то, как уютно с тобой в любую погоду — и в дождь, и в мороз.",
+      "За твои мечты, частью которых мне посчастливилось стать.",
+      "За то, что ты всегда находишь время для нас.",
+      "За твоё обаяние, перед которым невозможно устоять.",
+      "За то, что ты учишь меня видеть красоту в каждом мгновении.",
+      "За то, как ты светишься изнутри, когда счастлива.",
+      "За нашу историю, которая с каждым днём становится только глубже.",
+      "За то, что ты — моё лучшее решение и моя главная удача.",
+      "За твоё доброе сердце, которое делает этот мир светлее.",
+      "За то, что мне никогда не бывает с тобой много времени — всегда хочется ещё.",
+      "За твою нежность, которая лечит лучше любых слов.",
+      "За то, что ты просто есть в моей жизни.",
+      "За каждый наш рассвет и каждый наш вечер.",
+      "За то, что даже через годы я буду смотреть на тебя с тем же восхищением.",
+      "За то, что ты — моя Тонечка, моя радость и моё вдохновение.",
+      "И 101-я причина: я люблю тебя не «за что-то», а просто потому, что ты — это ты. Бесконечно сильно! 💜"
+    ];
+
+    /**
+     * =========================================================================
+     * 2. ГЕНЕРАЦИЯ PWA МАНИФЕСТА ДЛЯ IPHONE
+     * =========================================================================
+     */
+    (function setupManifest() {
+      const manifest = {
+        name: "Открытка для Тонечки 💜",
+        short_name: "Для Тонечки",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#090612",
+        theme_color: "#090612",
+        orientation: "portrait"
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+      document.getElementById("pwa-manifest").setAttribute("href", URL.createObjectURL(blob));
+    })();
+
+    /**
+     * Утилита тактильного отклика (где поддерживается)
+     */
+    function triggerHaptic(pattern = 15) {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(pattern); } catch (e) {}
+      }
+    }
+
+    /**
+     * Управление переключением между 4 экранами
+     */
+    let currentStage = 1;
+    function goToStage(stageNum) {
+      currentStage = stageNum;
+      document.querySelectorAll(".stage").forEach((el, idx) => {
+        if (idx + 1 === stageNum) {
+          el.classList.add("active");
+        } else {
+          el.classList.remove("active");
+        }
+      });
+
+      if (stageNum === 2) {
+        initHeartParticles();
+      } else if (stageNum === 3) {
+        renderDeck();
+      } else if (stageNum === 4) {
+        setTimeout(initScratchCard, 150);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. ФОНОВЫЙ AMBIENT CANVAS (МЕРЦАЮЩИЕ ФИОЛЕТОВЫЕ ЗВЁЗДЫ)
+     * =========================================================================
+     */
+    (function initAmbientStars() {
+      const canvas = document.getElementById("ambient-canvas");
+      const ctx = canvas.getContext("2d");
+      let width, height, stars = [];
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+
+      const colors = ["#C084FC", "#8B5CF6", "#F472B6", "#E9D5FF"];
+      for (let i = 0; i < 65; i++) {
+        stars.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 1.8 + 0.4,
+          alpha: Math.random(),
+          speed: (Math.random() - 0.5) * 0.018,
+          vy: -Math.random() * 0.18 - 0.04,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+        for (const s of stars) {
+          s.alpha += s.speed;
+          if (s.alpha <= 0.1 || s.alpha >= 0.95) s.speed *= -1;
+          s.y += s.vy;
+          if (s.y < -5) {
+            s.y = height + 5;
+            s.x = Math.random() * width;
+          }
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = s.color;
+          ctx.globalAlpha = Math.max(0.05, Math.min(1, s.alpha));
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(animate);
+      }
+      animate();
+    })();
+
+    /**
+     * =========================================================================
+     * 4. ЭТАП 1: ЛОГИКА ОТКРЫТИЯ КОНВЕРТА
+     * =========================================================================
+     */
+    const envelopeEl = document.getElementById("envelope");
+    let envelopeOpened = false;
+
+    envelopeEl.addEventListener("click", () => {
+      if (envelopeOpened) return;
+      envelopeOpened = true;
+      triggerHaptic([20, 40, 30]);
+      envelopeEl.classList.add("opened");
+      document.getElementById("envelope-hint").textContent = "Открываем... 💜";
+
+      setTimeout(() => {
+        goToStage(2);
+      }, 1350);
+    });
+
+    /**
+     * =========================================================================
+     * 5. ЭТАП 2: МАГИЧЕСКОЕ 3D-СЕРДЦЕ ИЗ СВЕТЯЩИХСЯ ЧАСТИЦ
+     * =========================================================================
+     */
+    let heartAnimId = null;
+    function initHeartParticles() {
+      if (heartAnimId) cancelAnimationFrame(heartAnimId);
+      const canvas = document.getElementById("heart-canvas");
+      const ctx = canvas.getContext("2d");
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const width = rect.width || 340;
+      const height = rect.height || 360;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const cx = width / 2;
+      const cy = height / 2 - 8;
+      const scale = Math.min(width, height) / 36;
+
+      // Параметрическая формула сердца
+      function getHeartPoint(t, rScale = 1) {
+        const x = 16 * Math.pow(Math.sin(t), 3);
+        const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+        return {
+          x: cx + x * scale * rScale,
+          y: cy + y * scale * rScale
+        };
+      }
+
+      const palette = ["#A855F7", "#C084FC", "#E879F9", "#EC4899", "#F5D0FE"];
+      const particles = [];
+      const totalParticles = 340;
+
+      for (let i = 0; i < totalParticles; i++) {
+        const t = Math.random() * Math.PI * 2;
+        // Распределяем точки и по контуру, и внутри объёма сердца
+        const fillFactor = Math.pow(Math.random(), 0.35);
+        const target = getHeartPoint(t, fillFactor);
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 120 + Math.random() * 200;
+
+        particles.push({
+          x: cx + Math.cos(angle) * dist,
+          y: cy + Math.sin(angle) * dist,
+          baseTx: target.x,
+          baseTy: target.y,
+          vx: 0,
+          vy: 0,
+          size: Math.random() * 2.5 + 1.1,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          phase: Math.random() * Math.PI * 2,
+          ease: 0.035 + Math.random() * 0.035
+        });
+      }
+
+      let pointer = { x: -999, y: -999, active: false };
+
+      function updatePointer(e) {
+        const bounds = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        pointer.x = clientX - bounds.left;
+        pointer.y = clientY - bounds.top;
+        pointer.active = true;
+      }
+
+      canvas.onpointerdown = (e) => {
+        updatePointer(e);
+        triggerHaptic(12);
+      };
+      canvas.onpointermove = (e) => {
+        if (pointer.active) updatePointer(e);
+      };
+      canvas.onpointerup = () => { pointer.active = false; pointer.x = -999; };
+      canvas.ontouchstart = (e) => { updatePointer(e); triggerHaptic(12); };
+      canvas.ontouchmove = (e) => { updatePointer(e); };
+      canvas.ontouchend = () => { pointer.active = false; pointer.x = -999; };
+
+      let time = 0;
+      function render() {
+        time += 0.04;
+        ctx.clearRect(0, 0, width, height);
+
+        // Мягкое пульсирующее свечение в центре сердца
+        const beat = 1 + Math.sin(time * 1.6) * 0.055 + Math.sin(time * 3.2) * 0.02;
+        const glow = ctx.createRadialGradient(cx, cy, 8, cx, cy, scale * 16 * beat);
+        glow.addColorStop(0, "rgba(192, 132, 252, 0.25)");
+        glow.addColorStop(0.55, "rgba(236, 72, 153, 0.09)");
+        glow.addColorStop(1, "rgba(9, 6, 18, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, width, height);
+
+        for (const p of particles) {
+          // Целевая точка с учётом сердцебиения
+          const tx = cx + (p.baseTx - cx) * beat + Math.cos(time + p.phase) * 1.4;
+          const ty = cy + (p.baseTy - cy) * beat + Math.sin(time + p.phase) * 1.4;
+
+          // Реакция на прикосновение пальцем (искры разлетаются и возвращаются)
+          const dx = p.x - pointer.x;
+          const dy = p.y - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 65 && dist > 0.1) {
+            const force = (65 - dist) / 65;
+            p.vx += (dx / dist) * force * 4.5;
+            p.vy += (dy / dist) * force * 4.5;
+          }
+
+          p.vx += (tx - p.x) * p.ease;
+          p.vy += (ty - p.y) * p.ease;
+          p.vx *= 0.84;
+          p.vy *= 0.84;
+          p.x += p.vx;
+          p.y += p.vy;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+        }
+
+        heartAnimId = requestAnimationFrame(render);
+      }
+      render();
+    }
+
+    document.getElementById("to-reasons-btn").addEventListener("click", () => {
+      triggerHaptic(20);
+      goToStage(3);
+    });
+
+    /**
+     * =========================================================================
+     * 6. ЭТАП 3: КОЛОДА КАРТОЧЕК «101 ПРИЧИНА» СО СВАЙПАМИ
+     * =========================================================================
+     */
+    let currentIndex = 0;
+    const deckContainer = document.getElementById("deck-container");
+    const counterEl = document.getElementById("reason-counter");
+    const progressEl = document.getElementById("reason-progress");
+
+    function updateProgressUI() {
+      const displayNum = Math.min(currentIndex + 1, REASONS.length);
+      counterEl.textContent = `Причина ${displayNum} из ${REASONS.length}`;
+      const pct = ((displayNum) / REASONS.length) * 100;
+      progressEl.style.width = `${pct}%`;
+    }
+
+    function renderDeck() {
+      deckContainer.innerHTML = "";
+      updateProgressUI();
+
+      // Рендерим верхние 3 карточки для красивой глубины стопки
+      const visibleCount = 3;
+      for (let offset = visibleCount - 1; offset >= 0; offset--) {
+        const idx = currentIndex + offset;
+        if (idx >= REASONS.length) continue;
+
+        const card = document.createElement("div");
+        card.className = "reason-card glass-violet";
+        const scale = 1 - offset * 0.045;
+        const translateY = offset * 14;
+        const opacity = 1 - offset * 0.22;
+
+        card.style.transform = `translateY(${translateY}px) scale(${scale})`;
+        card.style.opacity = opacity;
+        card.style.zIndex = 10 - offset;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-200 border border-purple-400/30">
+              #${idx + 1}
+            </span>
+            <span class="text-pink-400 text-lg">💜</span>
+          </div>
+
+          <div class="my-auto py-4">
+            <p class="font-serif-luxury text-xl sm:text-2xl leading-relaxed text-purple-50 font-medium">
+              «${REASONS[idx]}»
+            </p>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-purple-300/60 pt-3 border-t border-purple-400/15">
+            <span>Для Тонечки</span>
+            <span>Смахни карточку ↔</span>
+          </div>
+        `;
+
+        // Добавляем физику перетаскивания (свайпа) только на верхнюю карточку
+        if (offset === 0) {
+          attachSwipePhysics(card);
+        }
+
+        deckContainer.appendChild(card);
+      }
+    }
+
+    function attachSwipePhysics(card) {
+      let startX = 0, startY = 0, currentX = 0, currentY = 0, isDragging = false;
+
+      function onStart(e) {
+        isDragging = true;
+        card.style.transition = "none";
+        const point = e.touches ? e.touches[0] : e;
+        startX = point.clientX;
+        startY = point.clientY;
+      }
+
+      function onMove(e) {
+        if (!isDragging) return;
+        const point = e.touches ? e.touches[0] : e;
+        currentX = point.clientX - startX;
+        currentY = point.clientY - startY;
+        const rotate = currentX * 0.06;
+        card.style.transform = `translate(${currentX}px, ${currentY * 0.35}px) rotate(${rotate}deg)`;
+      }
+
+      function onEnd() {
+        if (!isDragging) return;
+        isDragging = false;
+        const threshold = 85;
+
+        if (Math.abs(currentX) > threshold) {
+          const dir = currentX > 0 ? 1 : -1;
+          dismissTopCard(card, dir);
+        } else {
+          card.style.transition = "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)";
+          card.style.transform = "translate(0px, 0px) rotate(0deg)";
+        }
+        currentX = 0;
+        currentY = 0;
+      }
+
+      card.addEventListener("touchstart", onStart, { passive: true });
+      card.addEventListener("touchmove", onMove, { passive: true });
+      card.addEventListener("touchend", onEnd);
+
+      card.addEventListener("mousedown", onStart);
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onEnd);
+    }
+
+    function dismissTopCard(card, dir = 1) {
+      triggerHaptic(14);
+      card.style.transition = "transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease";
+      card.style.transform = `translate(${dir * 420}px, 30px) rotate(${dir * 22}deg)`;
+      card.style.opacity = "0";
+
+      setTimeout(() => {
+        if (currentIndex < REASONS.length - 1) {
+          currentIndex++;
+          renderDeck();
+        } else {
+          // Если дошли до 101-й причины — автоматически переходим к финальному билетику
+          goToStage(4);
+        }
+      }, 240);
+    }
+
+    document.getElementById("next-card-btn").addEventListener("click", () => {
+      const topCard = deckContainer.querySelector(".reason-card:last-child");
+      if (topCard) dismissTopCard(topCard, 1);
+    });
+
+    document.getElementById("prev-card-btn").addEventListener("click", () => {
+      if (currentIndex > 0) {
+        triggerHaptic(10);
+        currentIndex--;
+        renderDeck();
+      }
+    });
+
+    document.getElementById("random-card-btn").addEventListener("click", () => {
+      triggerHaptic(16);
+      let nextIdx = Math.floor(Math.random() * REASONS.length);
+      if (nextIdx === currentIndex) nextIdx = (nextIdx + 1) % REASONS.length;
+      currentIndex = nextIdx;
+      renderDeck();
+    });
+
+    document.getElementById("to-ticket-btn").addEventListener("click", () => {
+      triggerHaptic(20);
+      goToStage(4);
+    });
+
+    /**
+     * =========================================================================
+     * 7. ЭТАП 4: ЛОТЕРЕЙНЫЙ СКРЕТЧ-БИЛЕТ И САЛЮТ ИЗ 101 СЕРДЕЧКА
+     * =========================================================================
+     */
+    let isTicketScratched = false;
+
+    function initScratchCard() {
+      const canvas = document.getElementById("scratch-canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const rect = canvas.parentElement.getBoundingClientRect();
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = rect.width || 308;
+      const h = rect.height || 230;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      isTicketScratched = false;
+      canvas.style.opacity = "1";
+      canvas.style.pointerEvents = "auto";
+      document.getElementById("scratch-status").textContent = "Сотри защитный слой пальцем ✨";
+      document.getElementById("more-hearts-btn").classList.add("hidden");
+
+      // Рисуем роскошное перламутрово-фиолетовое защитное покрытие
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, "#6D28D9");
+      grad.addColorStop(0.35, "#A855F7");
+      grad.addColorStop(0.65, "#D946EF");
+      grad.addColorStop(1, "#4C1D95");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Диагональные мерцающие блики на скретч-слое
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+      ctx.lineWidth = 2;
+      for (let i = -h; i < w + h; i += 18) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + h, h);
+        ctx.stroke();
+      }
+
+      // Надпись поверх защитного слоя
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "600 16px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("✨ СОТРИ МЕНЯ ПАЛЬЦЕМ ✨", w / 2, h / 2 - 10);
+
+      ctx.fillStyle = "rgba(245, 208, 254, 0.85)";
+      ctx.font = "400 12px Inter, sans-serif";
+      ctx.fillText("Чтобы открыть главный секрет", w / 2, h / 2 + 16);
+
+      let isDrawing = false;
+      let lastX = 0, lastY = 0;
+
+      function getPos(e) {
+        const b = canvas.getBoundingClientRect();
+        const t = e.touches ? e.touches[0] : e;
+        return {
+          x: t.clientX - b.left,
+          y: t.clientY - b.top
+        };
+      }
+
+      function scratch(x, y) {
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.lineWidth = 38;
+
+        ctx.beginPath();
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(x, y, 19, 0, Math.PI * 2);
+        ctx.fill();
+
+        lastX = x;
+        lastY = y;
+        ctx.globalCompositeOperation = "source-over";
+      }
+
+      function checkRevealProgress() {
+        if (isTicketScratched) return;
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let transparentPixels = 0;
+        const step = 32; // Быстрая выборка для 120 FPS
+        let sampled = 0;
+        for (let i = 3; i < imgData.length; i += 4 * step) {
+          sampled++;
+          if (imgData[i] < 128) transparentPixels++;
+        }
+        const percent = (transparentPixels / sampled) * 100;
+
+        if (percent >= 42) {
+          isTicketScratched = true;
+          canvas.style.opacity = "0";
+          canvas.style.pointerEvents = "none";
+          document.getElementById("scratch-status").textContent = "Билет активирован 💜";
+          document.getElementById("more-hearts-btn").classList.remove("hidden");
+          triggerHaptic([30, 50, 30, 50, 60]);
+          launch101HeartsCelebration();
+        }
+      }
+
+      canvas.onpointerdown = (e) => {
+        isDrawing = true;
+        const pos = getPos(e);
+        lastX = pos.x;
+        lastY = pos.y;
+        scratch(pos.x, pos.y);
+        triggerHaptic(8);
+      };
+
+      canvas.onpointermove = (e) => {
+        if (!isDrawing) return;
+        const pos = getPos(e);
+        scratch(pos.x, pos.y);
+      };
+
+      canvas.onpointerup = () => {
+        if (isDrawing) {
+          isDrawing = false;
+          checkRevealProgress();
+        }
+      };
+
+      canvas.ontouchstart = (e) => {
+        isDrawing = true;
+        const pos = getPos(e);
+        lastX = pos.x;
+        lastY = pos.y;
+        scratch(pos.x, pos.y);
+        triggerHaptic(8);
+      };
+
+      canvas.ontouchmove = (e) => {
+        if (!isDrawing) return;
+        const pos = getPos(e);
+        scratch(pos.x, pos.y);
+      };
+
+      canvas.ontouchend = () => {
+        if (isDrawing) {
+          isDrawing = false;
+          checkRevealProgress();
+        }
+      };
+    }
+
+    /**
+     * =========================================================================
+     * 8. АНИМАЦИЯ 101 СВЕТЯЩЕГОСЯ СЕРДЕЧКА (ФИНАЛЬНЫЙ САЛЮТ)
+     * =========================================================================
+     */
+    let celebrationHearts = [];
+    let celebrationAnimRunning = false;
+
+    function drawMiniHeart(ctx, x, y, size, rotation, color, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotation);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+
+      ctx.beginPath();
+      const topCurveHeight = size * 0.3;
+      ctx.moveTo(0, topCurveHeight);
+      ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
+      ctx.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.4, 0, size);
+      ctx.bezierCurveTo(0, (size + topCurveHeight) / 1.4, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
+      ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function launch101HeartsCelebration() {
+      const canvas = document.getElementById("celebration-canvas");
+      const ctx = canvas.getContext("2d");
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const heartColors = ["#A855F7", "#C084FC", "#EC4899", "#F472B6", "#E879F9", "#FDE047"];
+      const cx = width / 2;
+      const cy = height / 2;
+
+      // Создаём ровно 101 сердечко с красивым разлётом из центра и плавным парением
+      for (let i = 0; i < 101; i++) {
+        const angle = (Math.PI * 2 * i) / 101 + (Math.random() - 0.5) * 0.3;
+        const speed = 3 + Math.random() * 9.5;
+        celebrationHearts.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.5,
+          gravity: 0.06 + Math.random() * 0.05,
+          drag: 0.965,
+          size: 12 + Math.random() * 18,
+          rotation: (Math.random() - 0.5) * 0.8,
+          vRot: (Math.random() - 0.5) * 0.06,
+          color: heartColors[i % heartColors.length],
+          alpha: 1,
+          decay: 0.0045 + Math.random() * 0.004,
+          wobble: Math.random() * Math.PI * 2
+        });
+      }
+
+      if (!celebrationAnimRunning) {
+        celebrationAnimRunning = true;
+        function animateHearts() {
+          ctx.clearRect(0, 0, width, height);
+          for (let i = celebrationHearts.length - 1; i >= 0; i--) {
+            const h = celebrationHearts[i];
+            h.vx *= h.drag;
+            h.vy = h.vy * h.drag + h.gravity;
+            h.wobble += 0.06;
+            h.x += h.vx + Math.sin(h.wobble) * 0.6;
+            h.y += h.vy;
+            h.rotation += h.vRot;
+            h.alpha -= h.decay;
+
+            if (h.alpha <= 0) {
+              celebrationHearts.splice(i, 1);
+            } else {
+              drawMiniHeart(ctx, h.x, h.y, h.size, h.rotation, h.color, h.alpha);
+            }
+          }
+
+          if (celebrationHearts.length > 0) {
+            requestAnimationFrame(animateHearts);
+          } else {
+            celebrationAnimRunning = false;
+            ctx.clearRect(0, 0, width, height);
+          }
+        }
+        animateHearts();
+      }
+    }
+
+    document.getElementById("more-hearts-btn").addEventListener("click", () => {
+      triggerHaptic([20, 30, 20]);
+      launch101HeartsCelebration();
+    });
+
+    document.getElementById("back-to-reasons-btn").addEventListener("click", () => {
+      triggerHaptic(15);
+      goToStage(3);
+    });
+
+    document.getElementById("restart-all-btn").addEventListener("click", () => {
+      triggerHaptic(15);
+      envelopeOpened = false;
+      envelopeEl.classList.remove("opened");
+      document.getElementById("envelope-hint").textContent = "Нажми на печать, чтобы открыть ✨";
+      currentIndex = 0;
+      goToStage(1);
+    });
+  </script>
+</body>
+</html>
